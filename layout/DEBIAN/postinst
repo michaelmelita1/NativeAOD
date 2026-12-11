@@ -1,0 +1,5 @@
+#!/bin/sh
+# Leftovers from the test builds (logs and the old Settings page's exports).
+rm -rf /var/mobile/Library/Caches/NativeAOD /var/mobile/Media/NativeAOD-logs 2>/dev/null
+rm -f /var/tmp/NativeAOD-*.txt /tmp/NativeAOD-*.txt 2>/dev/null
+exit 0
