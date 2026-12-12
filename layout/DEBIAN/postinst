@@ -2,4 +2,13 @@
 # Leftovers from the test builds (logs and the old Settings page's exports).
 rm -rf /var/mobile/Library/Caches/NativeAOD /var/mobile/Media/NativeAOD-logs 2>/dev/null
 rm -f /var/tmp/NativeAOD-*.txt /tmp/NativeAOD-*.txt 2>/dev/null
+
+# The hooks also live in backboardd, which a respring doesn't restart: ask for a (userspace) reboot.
+if [ "$1" = "configure" ]; then
+	echo "NativeAOD: do a userspace reboot (not just a respring) so backboardd picks it up."
+	if [ -n "$CYDIA" ]; then
+		fd=${CYDIA%% *}
+		eval "echo finish:reboot >&$fd" 2>/dev/null
+	fi
+fi
 exit 0

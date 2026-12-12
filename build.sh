@@ -1,14 +1,31 @@
 #!/bin/bash
-# Builds the release package and moves it to ~/Downloads, e.g. com.michaelmelita1.nativeaod_1.0.0_iphoneos-arm64.deb.
-#   ./build.sh           rootless
-#   ./build.sh rootful   rootful (iphoneos-arm)
+# Builds the package and moves it to ~/Downloads, e.g. com.michaelmelita1.nativeaod_1.0.2_iphoneos-arm64.deb.
+#   ./build.sh                 release, rootless
+#   ./build.sh rootful         release, rootful (iphoneos-arm)
+#   ./build.sh debug [N]       debug log build (version 1.0.2~debugN, default 1); add "rootful" for rootful
 set -e
 cd "$(dirname "$0")"
 export THEOS="${THEOS:-$HOME/theos}"
+args=(); debug=0; n=1
+for a in "$@"; do
+	case "$a" in
+		rootful) args+=(ROOTFUL=1) ;;
+		debug) debug=1 ;;
+		[0-9]*) n="$a" ;;
+	esac
+done
 # dpkg-deb needs everything readable by everyone (files copied in can arrive as 700 / 600).
 chmod -R u+rwX,go+rX,go-w . 2>/dev/null || true
 chmod 755 layout/DEBIAN/postinst
-if [ "$1" = "rootful" ]; then make clean package ROOTFUL=1; else make clean package; fi
+if [ $debug = 1 ]; then
+	cp control control.release
+	trap 'mv -f control.release control' EXIT
+	sed -i '' -E "s/^(Version: .*)$/\1~debug$n/" control
+	# The debug Settings page (prefs/) needs PreferenceLoader.
+	sed -i '' -E "s/^(Depends: .*)$/\1, preferenceloader/" control
+	args+=(DEBUG_LOG=1)
+fi
+make clean package "${args[@]}"
 deb=$(ls -t packages/com.michaelmelita1.nativeaod_*.deb | head -1)
 mkdir -p "$HOME/Downloads" && mv -f "$deb" "$HOME/Downloads/"
 echo "==> $HOME/Downloads/$(basename "$deb")"
