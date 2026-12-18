@@ -52,7 +52,14 @@ Separate from BetterCam. Michael builds with `cd ~/Downloads/NativeAOD && ./buil
   _displayStateClientSupported ivar, backlight factors, lux/nits) to /var/mobile/Media/NativeAOD-logs/<process>.log (8 MB cap).
   Debug builds also ship prefs/ (Settings > NativeAOD: Collect logs = share sheet, Clear logs = truncate), built
   with theos's iPhoneOS16.5.sdk (linkable Preferences.framework); control gets ', preferenceloader' in debug only.
-  The debug version (MG question logging, Settings > NativeAOD Collect/Clear logs) is in git history / the cloud copy only.
+  Since 1.0.3~debug4 the debug code (DebugLog.h/.m, prefs/) is in the repo. Tweak.x needs DebugLog.h even for release.
+  debug4+: os_log copied by hooking _os_log_impl/_os_log_{debug,error,fault}_impl (filtered by the caller image, dso),
+  debug level forced by hooking os_log_type_enabled; also SpringBoard / CoverSheet / SpringBoardUIServices / BiometricKit /
+  MobileKeyBag / backboardd at default level and up. Hang watchdog in SpringBoard + backboardd: main thread backtrace
+  (suspend + fp walk) when it doesn't answer for 1 s, then every 2 s. Logs rotate at 8 MB (<process>.1.log).
+  Settings > NativeAOD: Export logs = one combined .txt via share sheet, Clear logs.
+- Cloud (Linux) builds: theos + L1ghtmann iOSToolchain + theos/sdks iPhoneOS16.5.sdk, needs rsync. arm64 only
+  (`./build.sh debug N arm64`): the Linux clang's arm64e uses an old ABI ("incompatible arm64e ABI compiler").
 - postinst removes the test-build log folders.
 
 ## Expectations
@@ -75,3 +82,6 @@ Separate from BetterCam. Michael builds with `cd ~/Downloads/NativeAOD && ./buil
 - 12 Dec 2026, 1.0.3~debug3: debug2 dimmed but still blanked (Flipbook chosen by a direct method); flag now set at creation; more lux keys.
 - 12 Dec 2026: 1.0.3~debug3 works on the iPhone X (iOS 16.1.1): Always-On stays on and dims, no more black screen.
 - 12 Dec 2026, 1.0.3 release built. debug3 log on the X: _flipbookDisabled set at creation, locks go AlwaysOnLive -> Live (no Flipbook / blank), factor 0.25 on lock, 1.0 on wake. No lux key works there (lux none, 155 nits), so the 0.25 fallback is used. Not rechecked on the 11 Pro with the flipbook change.
+- 18 Dec 2026, 1.0.3~debug4 (cloud, arm64 only, rootless + rootful): for the iPhone X getting stuck on the passcode screen
+  and locking up for a while. Hang watchdog with backtraces, lock-state notifications, timings of the tweak's hooks and
+  CoreBrightness queries (AODFactor does up to 4 blocking CB calls on SpringBoard's main thread at every AOD entry), Settings page back.

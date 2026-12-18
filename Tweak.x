@@ -214,6 +214,7 @@ static float AODFactor(void) {
 		Class c = objc_getClass("BrightnessSystemClient");
 		if (c) client = [[c alloc] init];
 	});
+	__unused double t0 = NANowMs();
 	float lux = 0, nits = 0;
 	// AggregatedLux is empty on the iPhone X / iOS 16.1.1 (auto-brightness off there): try the other lux keys too.
 	NSString *luxKey = nil;
@@ -221,7 +222,7 @@ static float AODFactor(void) {
 		if (client && CBFloat(client, k, &lux) && lux >= 0) { luxKey = k; break; }
 	}
 	BOOL haveNits = client && CBFloat(client, @"DisplayNitsKey", &nits) && nits > 0;
-	NALog("AOD factor: lux %s%s%.1f, nits %s%.1f", luxKey ? luxKey.UTF8String : "none", luxKey ? " = " : " ", lux, haveNits ? "= " : "none ", nits);
+	NALog("AOD factor: lux %s%s%.1f, nits %s%.1f (CoreBrightness queries took %.1f ms)", luxKey ? luxKey.UTF8String : "none", luxKey ? " = " : " ", lux, haveNits ? "= " : "none ", nits, NANowMs() - t0);
 	if (!luxKey || !haveNits) {
 		NALog("AOD factor: couldn't read lux/nits (client %p) -> fallback %.2f", client, kAODFactorFallback);
 		return kAODFactorFallback;
@@ -258,7 +259,9 @@ static void hook_transition(id self, SEL _cmd, long long mode, double duration, 
 		NALog("%s", line);
 	}
 #endif
+	__unused double t0 = NANowMs();
 	orig_transition(self, _cmd, mode, duration, block);
+	NALog("transitionToDisplayMode %lld: took %.1f ms", mode, NANowMs() - t0);
 	sEnteringAOD = was;
 }
 
@@ -356,7 +359,10 @@ static void (*sSetFactor16)(float, float, int);
 static BOOL sAODFactorSet;
 static void *(*orig_transition16)(id, SEL, long long, double);
 static void *hook_transition16(id self, SEL _cmd, long long mode, double duration) {
+	__unused double t0 = NANowMs();
 	void *r = orig_transition16(self, _cmd, mode, duration);
+	__unused double t1 = NANowMs();
+	NALog("iOS16 transitionToDisplayMode %lld: original took %.1f ms", mode, t1 - t0);
 	if (mode == 1 || mode == 5) {
 		float f = AODFactor();
 		NALog("iOS16 transitionToDisplayMode %lld (AlwaysOn), duration %.2f -> backlight factor %.3f", mode, duration, f);
@@ -366,6 +372,7 @@ static void *hook_transition16(id self, SEL _cmd, long long mode, double duratio
 		NALog("iOS16 transitionToDisplayMode %lld, duration %.2f%s", mode, duration, sAODFactorSet ? " -> backlight factor 1.0" : "");
 		if (sAODFactorSet) { sSetFactor16(1.0f, (float)duration, 1); sAODFactorSet = NO; }
 	}
+	NALog("iOS16 transitionToDisplayMode %lld: NativeAOD part took %.1f ms", mode, NANowMs() - t1);
 	return r;
 }
 

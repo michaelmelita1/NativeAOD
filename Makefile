@@ -6,7 +6,7 @@ endif
 
 FINALPACKAGE ?= 1
 TARGET = iphone:clang:latest:16.0
-ARCHS = arm64 arm64e
+ARCHS ?= arm64 arm64e
 INSTALL_TARGET_PROCESSES = backboardd SpringBoard
 
 include $(THEOS)/makefiles/common.mk
@@ -16,8 +16,10 @@ NativeAOD_FILES = Tweak.x
 NativeAOD_CFLAGS = -fobjc-arc
 # Debug build (./build.sh debug): copies CoreBrightness / backlight log messages to /var/mobile/Media/NativeAOD-logs.
 ifeq ($(DEBUG_LOG),1)
+NATIVEAOD_VERSION := $(shell sed -n 's/^Version: //p' control)
+export NATIVEAOD_VERSION
 NativeAOD_FILES += DebugLog.m
-NativeAOD_CFLAGS += -DNATIVEAOD_LOG=1
+NativeAOD_CFLAGS += -DNATIVEAOD_LOG=1 -DNATIVEAOD_VERSION='"$(NATIVEAOD_VERSION)"'
 endif
 
 include $(THEOS_MAKE_PATH)/tweak.mk
